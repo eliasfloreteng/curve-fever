@@ -172,4 +172,40 @@ describe('the real server', () => {
     a.close(1000);
     d.close(1000);
   });
+
+  test('its own pages may connect', async () => {
+    const ws = await connect(`http://localhost:${port}`);
+    expect(ws).not.toBeNull();
+    ws.close(1000);
+  });
+
+  test('serves the site and nothing else', async () => {
+    const get = (path, init) => fetch(`http://localhost:${port}${path}`, init);
+    const page = await get('/');
+    expect(page.headers.get('content-type')).toStartWith('text/html');
+    expect(await page.text()).toContain('Curve Fever');
+    const again = await get('/', { headers: { 'if-none-match': page.headers.get('etag') } });
+    expect(again.status).toBe(304);
+
+    // Everything the page and the service worker load.
+    const root = `${import.meta.dir}/../..`;
+    const worker = await Bun.file(`${root}/sw.js`).text();
+    const files = [...worker.match(/FILES = \[([^\]]*)/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(files.length).toBeGreaterThan(10);
+    for (const file of [...files, 'sw.js', 'robots.txt', 'sitemap.xml', 'img/og-image.png']) {
+      expect([file, (await get(`/${file}`)).status]).toEqual([file, 200]);
+    }
+    const type = async (path) => (await get(path)).headers.get('content-type');
+    expect(await type('/js/main.js')).toStartWith('text/javascript');
+    expect(await type('/css/style.css')).toStartWith('text/css');
+    expect(await type('/manifest.webmanifest')).toBe('application/manifest+json');
+
+    for (const path of ['/package.json', '/server/index.js', '/js', '/js/', '/.git/config',
+      '/js/%2e%2e/package.json', '/js/..%2fpackage.json', '//etc/passwd']) {
+      expect([path, (await get(path)).status]).toEqual([path, 404]);
+    }
+    expect((await get('/', { method: 'POST', body: 'x' })).status).toBe(405);
+    const head = await get('/', { method: 'HEAD' });
+    expect([head.status, await head.text()]).toEqual([200, '']);
+  });
 });

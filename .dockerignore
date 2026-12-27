@@ -1,4 +1,11 @@
 *
+!css/
+!img/
 !js/
+!index.html
+!sw.js
+!manifest.webmanifest
+!robots.txt
+!sitemap.xml
 !server/*.js
 !package.json

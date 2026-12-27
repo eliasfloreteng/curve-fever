@@ -1,4 +1,5 @@
-// Offline support: serve from the network when possible, fall back to cache.
+// Offline support: serve from the network when possible, fall back to cache, also
+// when the server is there but answers with an error (while it restarts).
 const CACHE = 'curvefever-v2';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/main.js', 'js/engine.js', 'js/render.js',
@@ -24,6 +25,9 @@ self.addEventListener('fetch', (e) => {
       if (res.ok && (res.type === 'basic' || res.type === 'cors')) {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
+      }
+      if (res.status >= 400) {
+        return caches.match(e.request, { ignoreSearch: true }).then((old) => old || res);
       }
       return res;
     })

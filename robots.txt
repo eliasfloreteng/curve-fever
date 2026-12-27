@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://eliasfloreteng.github.io/curve-fever/sitemap.xml
+Sitemap: https://curve.eliasf.se/sitemap.xml

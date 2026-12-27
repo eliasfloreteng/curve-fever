@@ -1,7 +1,7 @@
 # docker compose -f server/compose.yaml up -d --build
 #
-# Browsers only allow wss:// from the site, so put a reverse proxy with a
-# certificate in front of it. Only local connections reach the port directly.
+# The site and the online server. Put a reverse proxy with a certificate in front
+# of it. Only local connections reach the port directly.
 services:
   curve-fever:
     build:
@@ -18,7 +18,6 @@ services:
     ports:
       - "127.0.0.1:8787:8787"
     environment:
-      ALLOWED_ORIGINS: https://eliasfloreteng.github.io
       TRUST_PROXY: "1"
       MAX_CLIENTS: "200"
       MAX_GAMES: "24"

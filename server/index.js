@@ -1,15 +1,16 @@
-// The online server: one Bun process that speaks WebSocket. Everything lives in
-// memory, nothing is stored or logged about players.
+// The site and the online server: one Bun process. Games live in memory, nothing is
+// stored or logged about players.
 //
 //   bun server/index.js
 //
 // PORT             port to listen on (8787)
-// ALLOWED_ORIGINS  sites that may connect, separated by commas
+// ALLOWED_ORIGINS  other sites that may connect, separated by commas (none)
 // TRUST_PROXY      1 if a reverse proxy in front sets X-Forwarded-For
 // MAX_CLIENTS, MAX_GAMES, MAX_PER_IP
 import { Lobby, LIMITS } from './lobby.js';
 import { IpLimits, addressOf } from './limits.js';
 import { MAX_MESSAGE } from './protocol.js';
+import { site } from './site.js';
 
 const env = process.env;
 const number = (name, fallback) => {
@@ -18,7 +19,7 @@ const number = (name, fallback) => {
   return n;
 };
 const maxClients = number('MAX_CLIENTS', 200);
-const origins = new Set((env.ALLOWED_ORIGINS || 'https://eliasfloreteng.github.io').split(','));
+const origins = new Set((env.ALLOWED_ORIGINS || '').split(',').filter(Boolean));
 const trustProxy = env.TRUST_PROXY === '1';
 
 const lobby = new Lobby({ limits: { games: number('MAX_GAMES', LIMITS.games) } });
@@ -32,6 +33,13 @@ function ipOf(req, server) {
   return addressOf(forwarded || server.requestIP(req)?.address || 'unknown');
 }
 
+// Pages from this server may always connect, others only if they are listed.
+function allowed(req) {
+  const origin = req.headers.get('origin');
+  if (!origin) return false;
+  return origins.has(origin) || origin.replace(/^https?:\/\//, '') === req.headers.get('host');
+}
+
 const server = Bun.serve({
   port: number('PORT', 8787),
   maxRequestBodySize: 1024,
@@ -40,10 +48,8 @@ const server = Bun.serve({
     if (new URL(req.url).pathname === '/health') {
       return Response.json({ ok: true, players: clients, games: lobby.games, looking: lobby.queue.length });
     }
-    if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
-      return new Response('Curve Fever online server\n', { status: 426 });
-    }
-    if (!origins.has(req.headers.get('origin'))) return new Response('Wrong origin\n', { status: 403 });
+    if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return site(req);
+    if (!allowed(req)) return new Response('Wrong origin\n', { status: 403 });
     if (clients >= maxClients) return new Response('Full\n', { status: 503 });
     const ip = ipOf(req, srv);
     if (!ips.open(ip, now())) return new Response('Too many connections\n', { status: 429 });
@@ -88,4 +94,4 @@ setInterval(() => lobby.tick(now()), 10);
 setInterval(() => ips.sweep(now()), 60_000);
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));
 
-console.log(`Curve Fever online server on port ${server.port}`);
+console.log(`Curve Fever on port ${server.port}`);

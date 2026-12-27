@@ -1,8 +1,10 @@
-# Build from the repository root: the server runs the browser's own engine.
+# Build from the repository root: the server serves the site and runs its engine.
 FROM oven/bun:1.3-alpine
 WORKDIR /app
-COPY package.json ./
-COPY js/config.js js/engine.js js/netcode.js js/
+COPY package.json index.html sw.js manifest.webmanifest robots.txt sitemap.xml ./
+COPY css/ css/
+COPY img/ img/
+COPY js/ js/
 COPY server/*.js server/
 USER bun
 EXPOSE 8787

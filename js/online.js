@@ -17,7 +17,7 @@ const $ = (sel) => document.querySelector(sel);
 // For trying it out: http://localhost:8000/?server=ws://localhost:8787
 const TRIAL = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
   && new URLSearchParams(window.location.search).get('server');
-const SERVER = TRIAL || ONLINE_SERVER;
+const SERVER = TRIAL || ONLINE_SERVER || window.location.origin.replace(/^http/, 'ws');
 
 // Identifies this tab, to get its seat back after a reload or a lost connection.
 let tabKey = null;
@@ -167,10 +167,6 @@ export function createOnline(ui) {
 
   function begin({ friend = false, code = null }) {
     end();
-    if (!SERVER) {
-      ui.leave(UNAVAILABLE);
-      return;
-    }
     s = {
       friend,
       code,

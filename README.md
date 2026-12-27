@@ -1,6 +1,6 @@
 # Curve Fever Classic – Achtung, die Kurve! in HTML5
 
-**▶ Play now: https://eliasfloreteng.github.io/curve-fever/**
+**▶ Play now: https://curve.eliasf.se/**
 
 A faithful, open-source remake of the **Curve Fever 1** Flash game (2010), itself a remake of the
 1995 DOS classic **Achtung, die Kurve!** (Zatacka). Up to 6 players steer their curves on one
@@ -48,12 +48,16 @@ spawn rates and durations, scoring with the 2-point lead, and the computer playe
 
 ## Development
 
-The site is plain HTML, CSS and JavaScript modules. No build step:
+The site is plain HTML, CSS and JavaScript modules, with no build step. The server serves it and
+runs online play (needs [Bun](https://bun.sh)):
 
 ```sh
-python3 -m http.server
-# open http://localhost:8000
+bun server/index.js
+# open http://localhost:8787, in two windows to play yourself online
+bun test server
 ```
+
+Any static web server works too, without online play.
 
 | File | What it does |
 | --- | --- |
@@ -64,7 +68,7 @@ python3 -m http.server
 | `js/main.js` | Menu, key binding, rounds and input |
 | `js/online.js` | Online play in the browser: finding someone, the match, reconnecting |
 | `js/netcode.js` | Messages, clock and prediction, shared with the server |
-| `server/` | The online server: matchmaking, rooms and the real simulation |
+| `server/` | The server: the site, matchmaking, rooms and the real simulation |
 
 ### Online play
 
@@ -77,21 +81,14 @@ Running the game in both browsers and only exchanging keys would not work: `Math
 differ in the last digit between browser engines, and in a test 78 of 400 seeded games ended
 in a slightly different state in Safari's engine than in Chrome's.
 
-Try it locally (needs [Bun](https://bun.sh)):
+### Hosting it
 
-```sh
-ALLOWED_ORIGINS=http://localhost:8000 bun server/index.js
-python3 -m http.server
-# open http://localhost:8000/?server=ws://localhost:8787 in two windows
-bun test server
-```
+Run `docker compose -f server/compose.yaml up -d --build` behind a reverse proxy that has a
+certificate, passes WebSockets and the `Host` header on, and preferably compresses. It must set
+`X-Forwarded-For`, or every player counts as one address.
 
-To put it online:
-
-1. Run `docker compose -f server/compose.yaml up -d --build` behind a reverse proxy that has a
-   certificate and passes WebSockets on (browsers require `wss://`). The proxy must set
-   `X-Forwarded-For`, or every player counts as one address.
-2. Set `ONLINE_SERVER` in `js/config.js` to its address, such as `wss://curve.example.com`.
+To keep the site somewhere else, set `ONLINE_SERVER` in `js/config.js` to the server's address and
+`ALLOWED_ORIGINS` on the server to the site's.
 
 The server keeps everything in memory and stores nothing. By default it takes 200 connections and
 24 matches at a time (10 connections per address), which needs about 150 MB. The limits are set in
