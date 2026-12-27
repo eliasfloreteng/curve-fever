@@ -1,0 +1,4 @@
+*
+!js/
+!server/*.js
+!package.json

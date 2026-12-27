@@ -4,7 +4,7 @@
 
 A faithful, open-source remake of the **Curve Fever 1** Flash game (2010), itself a remake of the
 1995 DOS classic **Achtung, die Kurve!** (Zatacka). Up to 6 players steer their curves on one
-keyboard. Avoid the walls and every line, slip through the holes, and outlive everyone else.
+keyboard, or two online. Avoid the walls and every line, slip through the holes, and outlive everyone else.
 It runs in any modern browser, with no Flash, plugins or downloads.
 
 ![Curve Fever gameplay](img/screenshot.png)
@@ -19,6 +19,17 @@ It runs in any modern browser, with no Flash, plugins or downloads.
 Each time a curve crashes, everyone still alive gets a point. The goal is 10 points per
 opponent, and you have to win by 2.
 
+### Online
+
+- **Play a stranger** finds somebody with one click: no account, name or chat. If nobody turns up
+  within a few seconds you play the computer (labelled as such) until somebody does.
+- **Play a friend** gives you a link. Whoever opens it lands straight in the game, in the mode
+  (Arcade or Classic) you had selected.
+
+Steer with ← → or A D, or hold the left or right side of a touch screen. A match goes to 5 points,
+and you still have to win by 2. When the server can't be reached the game says so, and everything
+else works as usual.
+
 ## Faithful to the original
 
 The rules and numbers come from the original game's code: speed (90 px/s), turning radius
@@ -30,13 +41,14 @@ spawn rates and durations, scoring with the 2-point lead, and the computer playe
 - Smooth 100 Hz simulation instead of 25 fps, with the same speeds and turning circle
 - Computer players can take any seat, alongside humans
 - Players, keys and settings are remembered
-- Fullscreen (F), touch controls against the computer, offline play (PWA)
+- Online play against a stranger or a friend, between phones and computers
+- Fullscreen (F), touch controls, offline play (PWA)
 - No ads, and no clashing key assignments
 - Music and sound effects are synthesised in the browser
 
 ## Development
 
-Plain HTML, CSS and JavaScript modules. No build step:
+The site is plain HTML, CSS and JavaScript modules. No build step:
 
 ```sh
 python3 -m http.server
@@ -50,6 +62,41 @@ python3 -m http.server
 | `js/render.js` | Canvas rendering |
 | `js/audio.js` | Synthesised sound effects and music |
 | `js/main.js` | Menu, key binding, rounds and input |
+| `js/online.js` | Online play in the browser: finding someone, the match, reconnecting |
+| `js/netcode.js` | Messages, clock and prediction, shared with the server |
+| `server/` | The online server: matchmaking, rooms and the real simulation |
+
+### Online play
+
+The server runs the only simulation that counts, using `js/engine.js`. Browsers send key presses
+and get the lines, crashes and scores back 25 times a second. To feel immediate, each browser runs
+slightly ahead of the server, so a key press arrives just in time for the tick it was meant for, and
+fills the gap by running the same engine on from the last confirmed state.
+
+Running the game in both browsers and only exchanging keys would not work: `Math.sin` and friends
+differ in the last digit between browser engines, and in a test 78 of 400 seeded games ended
+in a slightly different state in Safari's engine than in Chrome's.
+
+Try it locally (needs [Bun](https://bun.sh)):
+
+```sh
+ALLOWED_ORIGINS=http://localhost:8000 bun server/index.js
+python3 -m http.server
+# open http://localhost:8000/?server=ws://localhost:8787 in two windows
+bun test server
+```
+
+To put it online:
+
+1. Run `docker compose -f server/compose.yaml up -d --build` behind a reverse proxy that has a
+   certificate and passes WebSockets on (browsers require `wss://`). The proxy must set
+   `X-Forwarded-For`, or every player counts as one address.
+2. Set `ONLINE_SERVER` in `js/config.js` to its address, such as `wss://curve.example.com`.
+
+The server keeps everything in memory and stores nothing. By default it takes 200 connections and
+24 matches at a time (10 connections per address), which needs about 150 MB. The limits are set in
+`server/compose.yaml`. Everyone beyond that plays the computer until there is room. A restart ends
+running matches. `/health` shows how many are playing.
 
 ## Credits
 

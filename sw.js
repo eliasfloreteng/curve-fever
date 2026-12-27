@@ -1,8 +1,9 @@
 // Offline support: serve from the network when possible, fall back to cache.
-const CACHE = 'curvefever-v1';
+const CACHE = 'curvefever-v2';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/main.js', 'js/engine.js', 'js/render.js',
-  'js/audio.js', 'js/icons.js', 'js/config.js', 'img/logo.svg', 'img/favicon.svg', 'img/icon-192.png',
+  'js/audio.js', 'js/icons.js', 'js/config.js', 'js/netcode.js', 'js/online.js',
+  'img/logo.svg', 'img/favicon.svg', 'img/icon-192.png',
   'manifest.webmanifest',
 ];
 

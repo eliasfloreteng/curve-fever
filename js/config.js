@@ -61,3 +61,13 @@ export const HINTS = [
   'Hint: Click CPU next to a player to let the computer play that curve',
   'Hint: Press F to toggle fullscreen',
 ];
+
+// ---------------------------------------------------------------- online ---
+
+// Address of the server in server/, such as 'wss://curve.example.com'. While
+// it is empty or the server can't be reached, the game says online play isn't
+// available and everything else works as usual.
+export const ONLINE_SERVER = '';
+
+export const ONLINE_GOAL = 5; // points to win a match (still 2 points diff)
+export const ONLINE_WAIT = 4; // s to look for a person before the computer steps in

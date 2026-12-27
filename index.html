@@ -69,6 +69,12 @@
         <a class="logo menu-logo" href="#about" aria-label="Curve Fever – about the game" tabindex="-1"></a>
         <button id="tutorial-btn" class="box-btn tutorial-btn" type="button">Tutorial</button>
 
+        <div class="online-box">
+          <button id="stranger-btn" class="mode-btn online-btn" type="button">Play a stranger</button>
+          <button id="friend-btn" class="mode-btn online-btn" type="button">Play a friend</button>
+          <p id="online-note" role="status"></p>
+        </div>
+
         <div class="col-head left-head">left</div>
         <div class="col-head right-head">right</div>
         <div id="player-rows" role="list"></div>
@@ -121,6 +127,8 @@
               <div id="win-text"></div>
               <div class="win-sub">Press SPACE to go to the menu</div>
             </div>
+            <div id="online-hint" role="status" hidden></div>
+            <div id="online-panel" class="win" role="status" hidden></div>
             <div id="touch-left" class="touch-zone" hidden></div>
             <div id="touch-right" class="touch-zone" hidden></div>
           </div>
@@ -217,9 +225,10 @@
     <ul>
       <li>Runs in any modern browser, on Windows, macOS, Linux and ChromeOS – no Flash player.</li>
       <li>Smooth 100 Hz movement instead of 25 frames per second, with the same speeds and turning circle.</li>
+      <li>Play a stranger or a friend online, one against one.</li>
       <li>Add computer players to any seat, mixed with human players.</li>
       <li>Your players, keys and settings are remembered.</li>
-      <li>Fullscreen (press <kbd>F</kbd>), touch controls against the computer, and offline play once loaded.</li>
+      <li>Fullscreen (press <kbd>F</kbd>), touch controls, and offline play once loaded.</li>
       <li>No ads.</li>
     </ul>
 
@@ -229,7 +238,9 @@
       JavaScript. Curve Fever is a trademark of its owners; the modern official game is
       <a href="https://curvefever.pro" rel="noopener">Curve Fever Pro</a>.</p>
     <h3>Can I play online against other people?</h3>
-    <p>This version is local multiplayer, like the original: up to 6 people around one keyboard. You can also play against the computer.</p>
+    <p>Yes, one against one. <em>Play a stranger</em> finds you somebody with one click, and <em>Play a friend</em> gives you a link to send.
+      It works between phones and computers, without an account, a name or a chat. If nobody is around you play the computer until somebody turns up.
+      Up to 6 people can still play around one keyboard, like in the original.</p>
     <h3>Does it work offline?</h3>
     <p>Yes. After the first visit the game is cached, so it keeps working without an internet connection.</p>
 

@@ -20,13 +20,13 @@ export class Renderer {
   resize(cssWidth) {
     const ratio = window.devicePixelRatio || 1;
     const scale = Math.max(0.25, (cssWidth / this.game.w) * ratio);
+    this.scale = scale; // also when an earlier game left the canvas at this size
     if (this.trailCanvas.width === Math.round(this.game.w * scale)) return;
     // Keep what has been drawn so far.
     const old = document.createElement('canvas');
     old.width = this.trailCanvas.width;
     old.height = this.trailCanvas.height;
     old.getContext('2d').drawImage(this.trailCanvas, 0, 0);
-    this.scale = scale;
     for (const c of [this.trailCanvas, this.topCanvas]) {
       c.width = Math.round(this.game.w * scale);
       c.height = Math.round(this.game.h * scale);
@@ -82,6 +82,31 @@ export class Renderer {
     }
   }
 
+  // Online: the last bit of a line, which the server hasn't confirmed yet.
+  drawAhead(ctx, p) {
+    ctx.strokeStyle = p.color;
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    let prev = null;
+    let width = 0;
+    for (const pt of [...p.ahead, { pen: false }]) {
+      if (width && (!pt.pen || pt.w !== width)) {
+        ctx.stroke();
+        width = 0;
+      }
+      if (pt.pen && prev) {
+        if (!width) {
+          width = pt.w;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+        }
+        ctx.lineTo(pt.x, pt.y);
+      }
+      prev = pt;
+    }
+  }
+
   drawTop(now) {
     const ctx = this.top;
     const { game } = this;
@@ -96,6 +121,8 @@ export class Renderer {
       const r = POWERUP_RADIUS * (grow < 1 ? 0.5 + 0.5 * grow + 0.15 * Math.sin(grow * Math.PI) : 1);
       if (img.complete) ctx.drawImage(img, pu.x - r, pu.y - r, 2 * r, 2 * r);
     }
+
+    for (const p of game.players) if (p.ahead?.length) this.drawAhead(ctx, p);
 
     for (const p of game.players) {
       const size = Math.max(p.width, 2);

@@ -15,14 +15,16 @@ export const RIGHT = 1;
 
 // ---------------------------------------------------------------- grid ---
 
-class Grid {
-  constructor(w, h) {
+export class Grid {
+  // Ticks: array type for the time stamps. Online rounds are short enough for
+  // Uint16Array, which nearly halves the memory of a field.
+  constructor(w, h, Ticks = Int32Array) {
     this.w = w;
     this.h = h;
     this.gw = w * RES;
     this.gh = h * RES;
     this.owner = new Uint8Array(this.gw * this.gh);
-    this.tick = new Int32Array(this.gw * this.gh);
+    this.tick = new Ticks(this.gw * this.gh);
     this.density = new Float32Array(SECTORS * SECTORS);
   }
 
@@ -114,13 +116,13 @@ export class Curve {
 // --------------------------------------------------------------- game ----
 
 export class Game {
-  constructor({ mode = 'arcade', players, rng = Math.random, w = FIELD_W, h = FIELD_H }) {
+  constructor({ mode = 'arcade', players, rng = Math.random, w = FIELD_W, h = FIELD_H, grid }) {
     this.mode = mode;
     this.w = w;
     this.h = h;
     this.rng = rng;
     this.players = players;
-    this.grid = new Grid(w, h);
+    this.grid = grid || new Grid(w, h);
     this.listeners = {};
     this.goal = Math.max(1, (players.length - 1) * POINTS_PER_OPPONENT);
     this.raisedGoal = false;
@@ -159,10 +161,7 @@ export class Game {
     this.emit('clear');
     for (const p of this.players) {
       p.reset();
-      const r = p.radius;
-      p.x = 2 * r + this.rng() * (this.w - 4 * r);
-      p.y = 2 * r + this.rng() * (this.h - 4 * r);
-      p.angle = this.rng() * 2 * Math.PI;
+      this.place(p);
       p.trail.push({ x: p.x, y: p.y, pen: false, w: p.width });
     }
     // Draw a short lead-in so everyone can see where they are heading.
@@ -170,6 +169,14 @@ export class Game {
       const steps = Math.floor(CURVE.leadIn / p.step);
       for (let i = 0; i < steps; i++) this.movePlayer(p);
     }
+  }
+
+  // Random starting position and direction.
+  place(p) {
+    const r = p.radius;
+    p.x = 2 * r + this.rng() * (this.w - 4 * r);
+    p.y = 2 * r + this.rng() * (this.h - 4 * r);
+    p.angle = this.rng() * 2 * Math.PI;
   }
 
   start() {
@@ -191,6 +198,12 @@ export class Game {
   }
 
   // -- simulation --
+
+  // After holeMinGap px, a hole starts with a constant chance per px.
+  holeStarts(p, step) {
+    return p.sinceHole > CURVE.holeMinGap
+      && this.rng() < step / (CURVE.holeMaxGap - CURVE.holeMinGap);
+  }
 
   update() {
     if (this.state !== 'play') return;
@@ -228,11 +241,9 @@ export class Game {
     let nx = ox + Math.cos(p.angle) * step;
     let ny = oy + Math.sin(p.angle) * step;
 
-    // Holes: after holeMinGap px, a hole starts with a constant chance per px.
     if (!p.hole) {
       p.sinceHole += step;
-      if (p.sinceHole > CURVE.holeMinGap
-        && this.rng() < step / (CURVE.holeMaxGap - CURVE.holeMinGap)) {
+      if (this.holeStarts(p, step)) {
         p.hole = true;
         p.holeLeft = p.holeLength;
         p.sinceHole = 0;

@@ -4,6 +4,7 @@ import { Game, Curve, LEFT, RIGHT, STRAIGHT } from './engine.js';
 import { Renderer } from './render.js';
 import * as audio from './audio.js';
 import { iconSvg } from './icons.js';
+import { createOnline, codeInAddress } from './online.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAGE_W = 904;
@@ -100,6 +101,7 @@ function fit() {
   const scale = Math.min(app.clientWidth / STAGE_W, app.clientHeight / STAGE_H);
   app.style.setProperty('--scale', scale);
   current?.renderer.resize(760 * scale);
+  if (online.active) online.resize(760 * scale);
   demo?.renderer.resize(300 * scale);
 }
 
@@ -389,18 +391,10 @@ function startGame({ touch = false } = {}) {
 
   game.on('death', () => {
     audio.play('crash');
-    renderScores();
+    renderScores(game);
   });
-  game.on('powerup', ({ def }) => {
-    audio.play(def.target === 'self' ? 'good' : def.target === 'others' ? 'bad' : 'global');
-  });
-  game.on('goal', () => {
-    const el = $('#goal');
-    el.textContent = game.goal;
-    el.classList.remove('bump');
-    void el.offsetWidth;
-    el.classList.add('bump');
-  });
+  game.on('powerup', ({ def }) => powerupSound(def.target));
+  game.on('goal', bumpGoal);
   game.on('roundEnd', () => {
     updateSpaceMsg();
     if (current.auto) later(() => nextRound());
@@ -427,13 +421,25 @@ function startGame({ touch = false } = {}) {
   $('#pause-screen').hidden = true;
   $('#touch-left').hidden = !touch;
   $('#touch-right').hidden = !touch;
-  buildScores();
+  buildScores(game);
   show('game');
   fit();
   renderer.clearTrails();
   audio.stopMusic();
   audio.startMusic();
   nextRound();
+}
+
+function powerupSound(target) {
+  audio.play(target === 'self' ? 'good' : target === 'others' ? 'bad' : 'global');
+}
+
+function bumpGoal(goal) {
+  const el = $('#goal');
+  el.textContent = goal;
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
 }
 
 function later(fn) {
@@ -448,7 +454,7 @@ function nextRound() {
   for (const p of game.players) {
     if (!p.bot) p.dir = heldDir(p);
   }
-  renderScores();
+  renderScores(game);
   updateSpaceMsg();
   if (current.auto) later(() => startRound());
 }
@@ -498,21 +504,21 @@ function updateSpaceMsg() {
   el.classList.toggle('blink', !!text && game.state !== 'play');
 }
 
-function buildScores() {
+function buildScores(game) {
   const list = $('#scores');
   list.innerHTML = '';
-  for (const p of current.game.players) {
+  for (const p of game.players) {
     const li = document.createElement('li');
     li.style.setProperty('--c', p.color);
     li.innerHTML = `<span class="pname">${p.name}${p.bot ? '<small>CPU</small>' : ''}</span><span class="pscore">0</span>`;
     p.scoreEl = li;
     list.append(li);
   }
-  renderScores();
+  renderScores(game);
 }
 
-function renderScores() {
-  const sorted = [...current.game.players].sort((a, b) => b.score - a.score || a.id - b.id);
+function renderScores(game) {
+  const sorted = [...game.players].sort((a, b) => b.score - a.score || a.id - b.id);
   sorted.forEach((p, i) => {
     p.scoreEl.style.transform = `translateY(${i * 52}px)`;
     p.scoreEl.querySelector('.pscore').textContent = p.score;
@@ -592,6 +598,40 @@ function touchPlay() {
   fred.bot = fredState.bot;
 }
 
+// --------------------------------------------------------------- online ---
+
+const online = createOnline({
+  show,
+  fit,
+  buildScores,
+  renderScores,
+  bumpGoal,
+  sound: powerupSound,
+  mode: () => settings.mode,
+  keys: () => ({ left: seats[0].left?.code, right: seats[0].right?.code }),
+  leave: leaveOnline,
+});
+
+// Back to the menu, with a reason if it wasn't the player's idea.
+function leaveOnline(note = '') {
+  const wasPlaying = online.active;
+  online.end();
+  $('#online-note').textContent = note;
+  if (!wasPlaying) return;
+  renderMenu();
+  show('menu');
+  audio.stopMusic();
+  audio.startMusic();
+}
+
+function playOnline(start) {
+  if (editing) return;
+  $('#attention').hidden = true;
+  $('#online-note').textContent = '';
+  if (current) leaveGame();
+  start();
+}
+
 // ---------------------------------------------------------------- input ---
 
 function toggleFullscreen() {
@@ -607,6 +647,12 @@ function keyUsedByPlayers(code) {
 window.addEventListener('keydown', (e) => {
   audio.unlock();
   if (e.metaKey || e.ctrlKey) return;
+
+  if (online.active) {
+    if (online.keydown(e)) e.preventDefault();
+    else if (e.code === 'KeyF' && !e.repeat) toggleFullscreen();
+    return;
+  }
 
   if (screen === 'game' && current) {
     if (e.code === 'Space' || e.code === 'Escape') {
@@ -674,6 +720,10 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => {
   if (e.code === 'Space') e.preventDefault();
+  if (online.active) {
+    if (online.keyup(e)) e.preventDefault();
+    return;
+  }
   if (screen === 'game' && current && gameKey(e, false)) e.preventDefault();
 });
 
@@ -681,6 +731,7 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('blur', () => {
   if (current?.game.state === 'play' && !current.auto) current.game.pause();
   if (current) current.held.clear();
+  if (online.active) online.blur();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && current?.game.state === 'play') current.game.pause();
@@ -698,7 +749,9 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
-  if (screen === 'game' && current) {
+  if (online.active) {
+    online.frame(dt, now);
+  } else if (screen === 'game' && current) {
     const { game, renderer } = current;
     if (game.state === 'play') {
       acc += dt;
@@ -758,7 +811,9 @@ function init() {
   $('#help-back').addEventListener('click', () => show('menu'));
   $('#attention-yes').addEventListener('click', () => attention(true));
   $('#attention-no').addEventListener('click', () => attention(false));
-  $('#menu-btn').addEventListener('click', leaveGame);
+  $('#menu-btn').addEventListener('click', () => (online.active ? leaveOnline() : leaveGame()));
+  $('#stranger-btn').addEventListener('click', () => playOnline(online.stranger));
+  $('#friend-btn').addEventListener('click', () => playOnline(online.friend));
   $('#touch-btn').addEventListener('click', touchPlay);
   $('#touch-btn').hidden = !matchMedia('(pointer: coarse)').matches;
 
@@ -777,6 +832,11 @@ function init() {
   show('menu');
   fit();
   requestAnimationFrame(frame);
+
+  // A friend's link opens straight into the game.
+  const joinLink = () => codeInAddress() && playOnline(() => online.join(codeInAddress()));
+  window.addEventListener('hashchange', joinLink);
+  joinLink();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});

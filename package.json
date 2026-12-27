@@ -1,0 +1,9 @@
+{
+  "name": "curve-fever",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "server": "bun server/index.js",
+    "test": "bun test server"
+  }
+}
