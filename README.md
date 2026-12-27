@@ -87,6 +87,9 @@ Run `docker compose -f server/compose.yaml up -d --build` behind a reverse proxy
 certificate, passes WebSockets and the `Host` header on, and preferably compresses. It must set
 `X-Forwarded-For`, or every player counts as one address.
 
+`CNAME` is only there to make GitHub Pages forward the old address,
+`eliasfloreteng.github.io/curve-fever`, to the site.
+
 To keep the site somewhere else, set `ONLINE_SERVER` in `js/config.js` to the server's address and
 `ALLOWED_ORIGINS` on the server to the site's.
 
