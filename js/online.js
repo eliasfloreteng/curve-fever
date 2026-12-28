@@ -1,12 +1,13 @@
 // Online play in the browser: finding someone, the match itself, and practice
 // against the computer while nobody is there. The netcode is in netcode.js.
-import { PLAYERS, TPS, ROUND_DELAY, ONLINE_SERVER, ONLINE_GOAL, ONLINE_WAIT } from './config.js';
+import {
+  PLAYERS, COLOR_NAMES, TPS, ROUND_DELAY, ONLINE_SERVER, ONLINE_GOAL, ONLINE_WAIT,
+} from './config.js';
 import { Game, Curve, Grid, LEFT, RIGHT, STRAIGHT } from './engine.js';
 import { NetGame, Clock, PROTOCOL } from './netcode.js';
 import { Renderer } from './render.js';
 import * as audio from './audio.js';
 
-const COLOR_NAMES = ['Red', 'Green', 'Pink', 'Cyan', 'Orange', 'Grey'];
 const CONNECT_TIMEOUT = 6000;
 const COME_BACK = 9000; // ms to get back into a match; the server waits 10 s
 const FINISH_ROUND = 8000; // ms the computer's round may go on when a person is there
@@ -792,6 +793,6 @@ export function createOnline(ui) {
     keydown,
     keyup,
     blur,
-    resize: (width) => s.renderer?.resize(width),
+    resize: (width, label) => s.renderer?.resize(width, label),
   };
 }

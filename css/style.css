@@ -25,6 +25,7 @@ button {
 }
 
 [hidden] { display: none !important; }
+.only-upright { display: none; }
 
 /* ------------------------------------------------------------ stage --- */
 
@@ -403,6 +404,7 @@ button {
   height: 48px;
   padding: 0 8px;
   color: var(--c);
+  transform: translateY(calc(var(--i, 0) * 52px));
   transition: transform .35s ease;
   display: flex;
   flex-direction: column;
@@ -545,6 +547,140 @@ button {
 .pu-list img { width: 30px; height: 30px; flex: none; }
 .site-footer { margin-top: 48px; border-top: 1px solid #222; font-size: 14px; color: #888; }
 .noscript { text-align: center; color: var(--yellow); }
+
+/* ---------------------------------------------- phones held upright --- */
+
+/* Real sizes instead of a scaled stage: the scores above a field as wide as the
+   screen, and room for the thumbs below. UPRIGHT in js/config.js asks the same. */
+@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
+  .not-upright { display: none; }
+  span.only-upright, br.only-upright { display: inline; }
+  p.only-upright { display: block; }
+
+  #app.playing { touch-action: none; -webkit-touch-callout: none; }
+  #app.playing ~ .about { display: none; } /* nothing to scroll to */
+  #stage {
+    --head: 116px;
+    --foot: 116px;
+    --field: min(100cqw, 100cqh - var(--head) - var(--foot));
+    left: 0;
+    right: 0;
+    top: env(safe-area-inset-top);
+    bottom: env(safe-area-inset-bottom);
+    width: auto;
+    height: auto;
+    transform: none;
+    container-type: size;
+  }
+  .box-btn, .toggle { min-height: 44px; }
+  /* Touch screens keep a button hovered after a tap. */
+  .box-btn:hover { background: #111; }
+  .toggle:hover { color: var(--yellow); }
+  .online-btn:hover { background: var(--yellow); }
+  .mode-btns .mode-btn:hover { opacity: .5; }
+  .mode-btns .mode-btn[aria-checked='true'] { opacity: 1; }
+
+  /* menu */
+  #menu {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    gap: 14px;
+    padding: 16px 20px;
+    overflow-y: auto;
+  }
+  #menu > :not(.dialog) { position: static; flex: none; width: auto; }
+  #menu .col-head, #player-rows, .demo-box, #play-btn, #hint { display: none; }
+  #menu .menu-logo { order: 1; height: 84px; margin-bottom: 4px; background-position: center; }
+  .online-box { order: 2; display: flex; flex-direction: column; gap: 14px; }
+  .online-btn { width: 100%; height: 64px; margin: 0; font-size: 28px; }
+  #online-note { margin: 0; font-size: 16px; text-align: center; }
+  #online-note:empty { display: none; }
+  #touch-btn, #touch-btn[hidden] { display: block !important; }
+  #touch-btn { order: 3; margin: 0 -2px; height: 64px; font-family: var(--hand); font-size: 28px; }
+  .mode-btns { order: 4; margin-top: 8px; }
+  .mode-btns .mode-btn { flex: 1; height: 52px; font-size: 24px; }
+  .menu-toggles { order: 5; flex-direction: row; justify-content: space-around; font-size: 20px; }
+  .tutorial-btn { order: 6; margin: 0 -2px; font-size: 17px; }
+  .credits { order: 7; font-size: 14px; line-height: 1.4; text-align: center; color: #999; }
+  .credits a { display: inline-block; padding: 8px 2px; color: #ccc; }
+
+  @media (max-height: 600px) {
+    #menu { gap: 10px; padding-top: 10px; }
+    #menu .menu-logo { height: 64px; }
+    .online-box { gap: 10px; }
+    .online-btn, #touch-btn { height: 56px; }
+  }
+
+  /* match */
+  #field-wrap {
+    left: calc(50% - var(--field) / 2);
+    top: var(--head);
+    width: var(--field);
+    height: var(--field);
+    border-width: 2px;
+  }
+  #field { width: 100%; height: 100%; overflow: visible; }
+  #field canvas { width: 100%; height: 100%; }
+  .touch-zone { display: none; }
+
+  #sidebar { left: 0; width: 100%; height: 100%; pointer-events: none; }
+  #sidebar button { pointer-events: auto; }
+  .side-logo { display: none; }
+  .menu-btn { left: 8px; top: 6px; bottom: auto; font-size: 16px; padding: 0 10px; }
+  .goal-label { left: 92px; top: 6px; width: auto; font-size: 14px; line-height: 26px; }
+  .goal { left: 132px; top: 6px; width: auto; font-size: 22px; line-height: 26px; }
+  .goal-sub { left: 92px; top: 32px; width: auto; line-height: 16px; color: #aaa; }
+  .side-toggles { left: auto; right: 8px; top: 6px; flex-direction: row; gap: 10px; font-size: 16px; }
+  .scores { top: 56px; }
+  .scores li {
+    width: calc(100% / var(--n, 2));
+    padding: 0 2px;
+    align-items: center;
+    transform: translateX(calc(var(--i, 0) * 100%));
+  }
+  .scores .pname { font-size: min(15px, 17cqw / var(--n, 2)); }
+  .scores .pname small { position: absolute; left: 0; right: 0; top: 40px; margin: 0; font-size: 12px; text-align: center; }
+  .scores .pscore { align-self: center; }
+  .space-msg { top: calc(var(--head) + var(--field) + 4px); line-height: 26px; }
+
+  .field-msg { font-size: 48px; }
+  .win { top: 0; height: 100%; }
+  #win-text { font-size: 11cqw; }
+  #online-panel { padding: 0 16px; }
+  .online-title { font-size: 32px; }
+  .online-text { font-size: 17px; }
+  .online-link { padding: 10px 8px; font-size: 16px; }
+  .online-btns { width: 100%; justify-content: center; gap: 12px; }
+  .online-btns .yellow-btn { flex: 0 1 220px; min-width: 0; height: 60px; padding: 0 4px; font-size: 22px; }
+
+  /* the arrows below the field, with a line of text between them */
+  #turn-cue {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--head) + var(--field) + 36px);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  #turn-cue svg { flex: none; width: 44px; height: 53px; fill: var(--olive); }
+  #turn-cue[data-dir='-1'] svg:first-child, #turn-cue[data-dir='1'] svg:last-child { fill: var(--yellow); }
+  #turn-text { margin: 0 12px; font-size: 16px; line-height: 1.3; text-align: center; color: var(--yellow); }
+  .online #turn-text { visibility: hidden; }
+  #field:has(#online-panel:not([hidden])) #online-hint,
+  #field-wrap:has(#online-panel:not([hidden])) ~ #turn-cue { visibility: hidden; }
+  #online-hint { left: 64px; right: 64px; top: calc(100% + 32px); bottom: auto; font-size: 16px; }
+
+  /* tutorial */
+  .help { padding: 16px 20px 0; overflow-y: auto; }
+  .help-text, .help-pu { font-size: 16px; }
+  #pu-legend { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pu-item { font-size: 14px; }
+  .help-back { position: sticky; left: 0; right: 0; bottom: 12px; width: 100%; margin-top: 20px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .row .key.prompt, .space-msg.blink, #field-wrap.open { animation: none; }

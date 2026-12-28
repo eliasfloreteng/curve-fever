@@ -26,7 +26,8 @@ opponent, and you have to win by 2.
 - **Play a friend** gives you a link. Whoever opens it lands straight in the game, in the mode
   (Arcade or Classic) you had selected.
 
-Steer with ← → or A D, or hold the left or right side of a touch screen. A match goes to 5 points,
+Steer with ← → or A D, or hold the left or right side of a touch screen. On a phone held upright
+the menu and the field fill the screen, and the whole screen steers. A match goes to 5 points,
 and you still have to win by 2. When the server can't be reached the game says so, and everything
 else works as usual.
 
@@ -42,7 +43,7 @@ spawn rates and durations, scoring with the 2-point lead, and the computer playe
 - Computer players can take any seat, alongside humans
 - Players, keys and settings are remembered
 - Online play against a stranger or a friend, between phones and computers
-- Fullscreen (F), touch controls, offline play (PWA)
+- Fullscreen (F), touch controls, a layout for phones held upright, offline play (PWA)
 - No ads, and no clashing key assignments
 - Music and sound effects are synthesised in the browser
 
@@ -58,6 +59,10 @@ bun test server
 ```
 
 Any static web server works too, without online play.
+
+The game is drawn on the original 904×768 stage, scaled to fit. Only a phone held upright has a
+layout of its own: the last part of `css/style.css`, with the same condition as `UPRIGHT` in
+`js/config.js`.
 
 | File | What it does |
 | --- | --- |

@@ -12,12 +12,15 @@ export class Renderer {
     this.top = topCanvas.getContext('2d');
     this.game = game;
     this.scale = 1;
+    this.labelSize = 13;
     this.carry = new Map(); // last points drawn per player, to overlap seams
     game.on('clear', () => this.clearTrails());
   }
 
   // Size the backing stores for crisp lines at the current on-screen size.
-  resize(cssWidth) {
+  // labelSize: of the names before a round, in field pixels.
+  resize(cssWidth, labelSize = 13) {
+    this.labelSize = labelSize;
     const ratio = window.devicePixelRatio || 1;
     const scale = Math.max(0.25, (cssWidth / this.game.w) * ratio);
     this.scale = scale; // also when an earlier game left the canvas at this size
@@ -143,7 +146,9 @@ export class Renderer {
 
     // Before a round starts, point out which curve is which.
     if (game.state === 'setup' && this.labels) {
-      ctx.font = 'bold 13px Verdana, sans-serif';
+      const size = this.labelSize;
+      const side = size * (40 / 13); // room for half a name
+      ctx.font = `bold ${size}px Verdana, sans-serif`;
       ctx.textAlign = 'center';
       for (const p of game.players) {
         const ax = p.x + Math.cos(p.angle) * 26;
@@ -160,8 +165,8 @@ export class Renderer {
         ctx.lineTo(ax + Math.cos(p.angle + 2.4) * 6, ay + Math.sin(p.angle + 2.4) * 6);
         ctx.lineTo(ax + Math.cos(p.angle - 2.4) * 6, ay + Math.sin(p.angle - 2.4) * 6);
         ctx.fill();
-        const ly = p.y - 16 < 14 ? p.y + 26 : p.y - 16;
-        ctx.fillText(p.name, Math.min(game.w - 40, Math.max(40, p.x)), ly);
+        const ly = p.y - 16 < size + 1 ? p.y + 13 + size : p.y - 16;
+        ctx.fillText(p.name, Math.min(game.w - side, Math.max(side, p.x)), ly);
       }
     }
   }

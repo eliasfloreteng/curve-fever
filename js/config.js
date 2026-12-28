@@ -30,6 +30,7 @@ export const PLAYERS = [
   { id: 5, name: 'Willem', color: '#ff8000', left: 'KeyV', right: 'KeyB' },
   { id: 6, name: 'Greydon', color: '#cccccc', left: 'Numpad4', right: 'Numpad6' },
 ];
+export const COLOR_NAMES = ['Red', 'Green', 'Pink', 'Cyan', 'Orange', 'Grey'];
 
 // target: who it affects. 'self' = green, 'others' = red, 'all' = blue.
 // chance: on average one of each kind spawns every `chance` seconds.
@@ -52,6 +53,9 @@ export const POWERUPS = [
 ];
 
 export const POWERUP_RADIUS = 20;
+
+// When the layout for a phone held upright applies. css/style.css asks the same.
+export const UPRIGHT = '(orientation: portrait) and (max-width: 600px) and (pointer: coarse)';
 
 export const HINTS = [
   'Hint: Instead of clicking on the names, you can also press the numbers in front of the names on your keyboard',

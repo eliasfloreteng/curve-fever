@@ -98,10 +98,10 @@
           <span id="play-line1">Select the players and assign keys</span>
           <span id="play-line2">Press SPACE to PLAY</span>
         </button>
-        <button id="touch-btn" class="box-btn touch-btn" type="button" hidden>Touch play vs computer</button>
+        <button id="touch-btn" class="box-btn touch-btn" type="button" hidden><span class="not-upright">Touch play vs computer</span><span class="only-upright">Play the computer</span></button>
 
         <p id="hint" class="hint"></p>
-        <p class="credits">Fan remake of Curve Fever 1 · <a href="#about">about</a> · <a href="https://github.com/eliasfloreteng/curve-fever" rel="noopener">source</a> · <a href="https://github.com/gameyoga/Curve-Fever-1" rel="noopener" title="The archived Flash original that inspired this remake">inspiration</a></p>
+        <p class="credits">Fan remake of Curve Fever 1<span class="not-upright"> · </span><br class="only-upright"><a href="#about">about</a> · <a href="https://github.com/eliasfloreteng/curve-fever" rel="noopener">source</a> · <a href="https://github.com/gameyoga/Curve-Fever-1" rel="noopener" title="The archived Flash original that inspired this remake">inspiration</a></p>
 
         <div id="attention" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="attention-title">
           <h2 id="attention-title">Attention,</h2>
@@ -125,7 +125,7 @@
             <div id="pause-screen" class="field-msg" hidden>Paused</div>
             <div id="win-screen" class="win" hidden>
               <div id="win-text"></div>
-              <div class="win-sub">Press SPACE to go to the menu</div>
+              <div class="win-sub"><span class="not-upright">Press SPACE to go to the menu</span><span class="only-upright">Tap to go to the menu</span></div>
             </div>
             <div id="online-hint" role="status" hidden></div>
             <div id="online-panel" class="win" role="status" hidden></div>
@@ -144,23 +144,29 @@
             <button class="toggle" data-toggle="sound" type="button">Sound: <b>on</b></button>
           </div>
           <div id="space-msg" class="space-msg">Space to continue</div>
-          <button id="menu-btn" class="box-btn menu-btn" type="button">Menu (Esc)</button>
+          <button id="menu-btn" class="box-btn menu-btn" type="button">Menu<span class="not-upright"> (Esc)</span></button>
         </aside>
+        <div id="turn-cue" class="only-upright">
+          <svg viewBox="0 0 20 24" aria-hidden="true"><path d="M18 2v20L2 12z"/></svg>
+          <p id="turn-text"></p>
+          <svg viewBox="0 0 20 24" aria-hidden="true"><path d="M2 2v20l16-10z"/></svg>
+        </div>
       </section>
 
       <!-- ============================ TUTORIAL ============================ -->
       <section id="help" class="screen help" hidden aria-label="Tutorial">
         <div class="help-text">
           <p><b>Goal:</b> Stay alive and do not crash into others. Every time someone else dies, you get a point. The first to reach the goal wins the game.</p>
-          <p><b>Controls:</b> Press your left or right key to turn left or right. Your curve will make <em>holes</em>, where you and others can try to sneak through. Do not touch the walls or any line!</p>
+          <p><b>Controls:</b> <span class="not-upright">Press your left or right key to turn left or right.</span><span class="only-upright">Hold the left or right side of the screen to turn.</span> Your curve will make <em>holes</em>, where you and others can try to sneak through. Do not touch the walls or any line!</p>
           <p><b>Game mode:</b> You can play either in <em>arcade</em> mode, or in <em>classic</em> mode. The only difference is that classic mode has no powerups.</p>
-          <p><b>Play together:</b> Up to 6 players on 1 keyboard! Short on friends? Click <em>CPU</em> next to a player to let the computer play.</p>
+          <p class="not-upright"><b>Play together:</b> Up to 6 players on 1 keyboard! Short on friends? Click <em>CPU</em> next to a player to let the computer play.</p>
+          <p class="only-upright"><b>Play together:</b> <em>Play a friend</em> gives you a link to send. The game starts when they open it.</p>
         </div>
         <div class="help-pu">
           <p><b>Powerups:</b> They can help you in your struggle.</p>
           <div id="pu-legend"></div>
         </div>
-        <button id="help-back" class="box-btn help-back" type="button">Click here to go to the menu</button>
+        <button id="help-back" class="box-btn help-back" type="button"><span class="not-upright">Click here to go to the menu</span><span class="only-upright">Menu</span></button>
       </section>
     </div>
   </main>
@@ -185,6 +191,7 @@
       <li>Choose <em>Arcade</em> (with powerups) or <em>Classic</em> (old-school Achtung, no powerups).</li>
       <li>Press <kbd>Space</kbd> to play. <kbd>Space</kbd> also starts each round and pauses the game; <kbd>Esc</kbd> returns to the menu.</li>
     </ol>
+    <p>On a phone, pick who to play and hold the left or right side of the screen to turn.</p>
     <p>
       Every time a curve crashes, everyone still alive scores a point. The goal is 10 points per
       opponent, and you have to win by at least 2 points. Lines have random holes you can slip through.
@@ -228,7 +235,7 @@
       <li>Play a stranger or a friend online, one against one.</li>
       <li>Add computer players to any seat, mixed with human players.</li>
       <li>Your players, keys and settings are remembered.</li>
-      <li>Fullscreen (press <kbd>F</kbd>), touch controls, and offline play once loaded.</li>
+      <li>Fullscreen (press <kbd>F</kbd>), touch controls, a layout for phones held upright, and offline play once loaded.</li>
       <li>No ads.</li>
     </ul>
 

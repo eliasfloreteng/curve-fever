@@ -1,5 +1,7 @@
 // UI and game flow: the player menu, key binding, rounds, scores and input.
-import { PLAYERS, POWERUPS, HINTS, TPS, ROUND_DELAY } from './config.js';
+import {
+  PLAYERS, COLOR_NAMES, POWERUPS, HINTS, TPS, ROUND_DELAY, UPRIGHT,
+} from './config.js';
 import { Game, Curve, LEFT, RIGHT, STRAIGHT } from './engine.js';
 import { Renderer } from './render.js';
 import * as audio from './audio.js';
@@ -11,6 +13,7 @@ const STAGE_W = 904;
 const STAGE_H = 768;
 const STORE = 'curvefever.v1';
 const RESERVED = new Set(['Space', 'Escape']);
+const upright = matchMedia(UPRIGHT); // a phone held upright has its own layout
 
 // ------------------------------------------------------------ settings ---
 
@@ -92,6 +95,8 @@ function show(name) {
   $('#menu').hidden = name !== 'menu';
   $('#game').hidden = name !== 'game';
   $('#help').hidden = name !== 'help';
+  $('#app').classList.toggle('playing', name === 'game');
+  if (name === 'game' && upright.matches) window.scrollTo(0, 0);
   if (name === 'menu') startDemo();
   else stopDemo();
 }
@@ -100,9 +105,20 @@ function fit() {
   const app = $('#app');
   const scale = Math.min(app.clientWidth / STAGE_W, app.clientHeight / STAGE_H);
   app.style.setProperty('--scale', scale);
-  current?.renderer.resize(760 * scale);
-  if (online.active) online.resize(760 * scale);
+  // The stage isn't scaled on an upright phone: there the style sheet sets the sizes.
+  const field = upright.matches ? $('#field').clientWidth : 760 * scale;
+  const label = upright.matches && field ? 13 * (760 / field) : 13;
+  current?.renderer.resize(field, label);
+  if (online.active) online.resize(field, label);
   demo?.renderer.resize(300 * scale);
+}
+
+// The phone was turned. A match goes on as it was.
+function turned() {
+  if (editing) cancelEditing(); // the seats aren't there on an upright phone
+  $('#attention').hidden = true;
+  if (current) updateSpaceMsg();
+  fit();
 }
 
 // ----------------------------------------------------------------- menu ---
@@ -166,6 +182,13 @@ function toggleBot(seat) {
   }
   audio.play('blip');
   persist();
+  renderMenu();
+}
+
+function cancelEditing() {
+  if (!editing.wasActive) editing.seat.active = false;
+  editing = null;
+  menuNote = null;
   renderMenu();
 }
 
@@ -400,6 +423,7 @@ function startGame({ touch = false } = {}) {
     if (current.auto) later(() => nextRound());
   });
   game.on('gameEnd', (winner) => {
+    current.endedAt = performance.now();
     audio.play('win');
     const win = $('#win-screen');
     win.style.setProperty('--c', winner.color);
@@ -421,6 +445,9 @@ function startGame({ touch = false } = {}) {
   $('#pause-screen').hidden = true;
   $('#touch-left').hidden = !touch;
   $('#touch-right').hidden = !touch;
+  const me = touchPlayer();
+  $('#turn-text').textContent = me
+    ? `You are ${COLOR_NAMES[me.id - 1].toLowerCase()}. Hold the left or right side of the screen to turn.` : '';
   buildScores(game);
   show('game');
   fit();
@@ -492,7 +519,7 @@ function spaceAction() {
 function updateSpaceMsg() {
   const el = $('#space-msg');
   const { game, auto, touch } = current;
-  const key = touch ? 'Tap' : 'Space';
+  const key = touch || upright.matches ? 'Tap' : 'Space';
   const text = {
     setup: auto ? 'Get ready…' : `${key} to start`,
     play: '',
@@ -507,6 +534,7 @@ function updateSpaceMsg() {
 function buildScores(game) {
   const list = $('#scores');
   list.innerHTML = '';
+  list.style.setProperty('--n', game.players.length);
   for (const p of game.players) {
     const li = document.createElement('li');
     li.style.setProperty('--c', p.color);
@@ -520,7 +548,7 @@ function buildScores(game) {
 function renderScores(game) {
   const sorted = [...game.players].sort((a, b) => b.score - a.score || a.id - b.id);
   sorted.forEach((p, i) => {
-    p.scoreEl.style.transform = `translateY(${i * 52}px)`;
+    p.scoreEl.style.setProperty('--i', i);
     p.scoreEl.querySelector('.pscore').textContent = p.score;
     p.scoreEl.classList.toggle('dead', !p.alive);
   });
@@ -528,6 +556,7 @@ function renderScores(game) {
 
 // What a player's held keys currently ask for.
 function heldDir(p) {
+  if (fingers.size && p === touchPlayer()) return [...fingers.values()].at(-1);
   const held = current.held;
   const l = held.get(p.keys.left);
   const r = held.get(p.keys.right);
@@ -577,6 +606,44 @@ function touchControls() {
     el.addEventListener('pointercancel', release);
     el.addEventListener('pointerleave', release);
   }
+}
+
+// On an upright phone the whole screen steers, not just the field. online.js takes
+// care of its own matches; here they only light up the arrows.
+const fingers = new Map(); // pointer id -> direction, the last one down wins
+const touchPlayer = () => current?.game.players.find((p) => !p.bot);
+
+function fingersChanged() {
+  $('#turn-cue').dataset.dir = [...fingers.values()].at(-1) ?? STRAIGHT;
+  const p = touchPlayer();
+  if (p) p.dir = heldDir(p);
+}
+
+function uprightControls() {
+  const app = $('#app');
+  const onControl = (e) => e.target.closest('button, input, a');
+  app.addEventListener('pointerdown', (e) => {
+    if (!upright.matches || screen !== 'game' || e.pointerType === 'mouse' || onControl(e)) return;
+    fingers.set(e.pointerId, e.clientX < app.clientWidth / 2 ? LEFT : RIGHT);
+    fingersChanged();
+    if (!current) return;
+    const { state } = current.game;
+    // Rounds against the computer start by themselves, so a finger that is down
+    // early only steers. And whoever was steering at the end should see who won.
+    if (state === 'play' || (current.auto && (state === 'setup' || state === 'roundEnd'))) return;
+    if (state === 'gameEnd' && performance.now() - current.endedAt < 1000) return;
+    spaceAction();
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (e) => fingers.delete(e.pointerId) && fingersChanged());
+  }
+  // A finger that steers does nothing else: no click, selection, zoom or menu.
+  app.addEventListener('touchstart', (e) => {
+    if (fingers.size && !onControl(e)) e.preventDefault();
+  }, { passive: false });
+  app.addEventListener('contextmenu', (e) => {
+    if (upright.matches && screen === 'game' && !onControl(e)) e.preventDefault();
+  });
 }
 
 function touchPlay() {
@@ -692,12 +759,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (e.repeat) return;
     if (e.code === 'Escape') {
-      if (!editing.wasActive) {
-        editing.seat.active = false;
-      }
-      editing = null;
-      menuNote = null;
-      renderMenu();
+      cancelEditing();
     } else if (!RESERVED.has(e.code)) {
       assignKey(e);
     }
@@ -731,6 +793,10 @@ window.addEventListener('keyup', (e) => {
 window.addEventListener('blur', () => {
   if (current?.game.state === 'play' && !current.auto) current.game.pause();
   if (current) current.held.clear();
+  if (fingers.size) {
+    fingers.clear();
+    fingersChanged();
+  }
   if (online.active) online.blur();
 });
 document.addEventListener('visibilitychange', () => {
@@ -764,7 +830,7 @@ function frame(now) {
     }
     $('#field-wrap').classList.toggle('open', game.openBorders > 0);
     renderer.draw(now);
-  } else if (screen === 'menu' && demo) {
+  } else if (screen === 'menu' && demo && !upright.matches) {
     tickDemo(dt, now);
   }
   requestAnimationFrame(frame);
@@ -797,6 +863,7 @@ function init() {
   rotateHint();
   setInterval(rotateHint, 7000);
   touchControls();
+  uprightControls();
 
   $('#play-btn').addEventListener('click', () => {
     audio.unlock();
@@ -829,6 +896,7 @@ function init() {
 
   window.addEventListener('resize', fit);
   document.addEventListener('fullscreenchange', fit);
+  upright.addEventListener('change', turned);
   show('menu');
   fit();
   requestAnimationFrame(frame);
